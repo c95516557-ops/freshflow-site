@@ -16,6 +16,9 @@ export default defineConfig({
   ...(isGitHubPages ? { nitro: false } : {}),
   vite: {
     base,
+    define: {
+      "import.meta.env.VITE_STATIC_SITE": JSON.stringify(isGitHubPages ? "true" : "false"),
+    },
   },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).

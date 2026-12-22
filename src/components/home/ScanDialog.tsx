@@ -7,10 +7,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { daysLabel } from "@/lib/nutrition";
 import { cn } from "@/lib/utils";
 
 import type { FridgeItem, Verdict } from "./demo-data";
-import { daysLabel } from "@/lib/nutrition";
 
 export type ScanState =
   | { mode: "product"; phase: "scanning" }
@@ -18,7 +18,15 @@ export type ScanState =
   | { mode: "receipt"; phase: "scanning" }
   | { mode: "receipt"; phase: "result"; added: FridgeItem[] };
 
-export function ScanDialog({ state, onClose }: { state: ScanState | null; onClose: () => void }) {
+export function ScanDialog({
+  state,
+  proteinGoal,
+  onClose,
+}: {
+  state: ScanState | null;
+  proteinGoal: number;
+  onClose: () => void;
+}) {
   return (
     <Dialog open={state !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-[calc(100%-2rem)] rounded-3xl sm:max-w-md sm:rounded-3xl">
@@ -73,7 +81,7 @@ export function ScanDialog({ state, onClose }: { state: ScanState | null; onClos
               ))}
             </ul>
             <p className="text-xs text-muted-foreground">
-              Оценка личная — под цель «140 г белка». Публичного рейтинга нет.
+              Оценка личная — под цель «{proteinGoal} г белка». Публичного рейтинга нет.
             </p>
           </>
         )}

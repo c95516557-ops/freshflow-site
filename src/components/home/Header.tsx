@@ -1,9 +1,17 @@
-import { Crown, Target } from "lucide-react";
+import { Crown, Pencil, Target } from "lucide-react";
 
-import { APP_NAME, GOAL_LABEL } from "./demo-data";
+import { APP_NAME } from "./demo-data";
 import { Logo } from "./Logo";
 
-export function Header({ onOpenPro }: { onOpenPro: () => void }) {
+export function Header({
+  proteinGoal,
+  onEditGoal,
+  onOpenPro,
+}: {
+  proteinGoal: number;
+  onEditGoal: () => void;
+  onOpenPro: () => void;
+}) {
   return (
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -13,10 +21,16 @@ export function Header({ onOpenPro }: { onOpenPro: () => void }) {
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-2 text-xs font-semibold text-secondary-foreground shadow-soft sm:text-sm">
+        <button
+          type="button"
+          onClick={onEditGoal}
+          aria-label={`Цель: ${proteinGoal} г белка. Изменить цель`}
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-2 text-xs font-semibold text-secondary-foreground shadow-soft transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
+        >
           <Target className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          {GOAL_LABEL}
-        </span>
+          <span>Цель: {proteinGoal} г белка</span>
+          <Pencil className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </button>
         <button
           type="button"
           onClick={onOpenPro}

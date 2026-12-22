@@ -14,18 +14,11 @@ import {
   formatRub,
   perMonth,
   yearSavingsPercent,
+  type Access,
   type PlanId,
 } from "@/lib/subscription";
 
 import { APP_NAME } from "./demo-data";
-
-const perks = [
-  "КБЖУ из чеков без ручного ввода",
-  "Рецепты из продуктов, которые скоро испортятся",
-  "Кнопка «Добрать 40 г белка» под вашу цель",
-  "Напоминания о сроках годности",
-  "Разбор состава без лимита",
-];
 
 function Plan({
   id,
@@ -69,13 +62,29 @@ export function ProDialog({
   onOpenChange,
   onSubscribe,
   reason,
+  access,
+  proteinLeft,
+  proteinGoal,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubscribe: (plan: PlanId) => void;
   reason?: string | undefined;
+  access: Access;
+  proteinLeft: number;
+  proteinGoal: number;
 }) {
   const [plan, setPlan] = useState<PlanId>("year");
+
+  const perks = [
+    "КБЖУ из чеков без ручного ввода",
+    "Рецепты из продуктов, которые скоро испортятся",
+    proteinLeft > 0
+      ? `Кнопка «Добрать ${proteinLeft} г белка» под вашу цель`
+      : `Подбор блюд под вашу цель «${proteinGoal} г белка»`,
+    "Напоминания о сроках годности",
+    "Разбор состава без лимита",
+  ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -83,7 +92,9 @@ export function ProDialog({
         <DialogHeader>
           <DialogTitle className="font-display text-lg">{APP_NAME} Pro</DialogTitle>
           <DialogDescription>
-            {reason ?? `${TRIAL_DAYS} дней бесплатно, дальше — по выбранному тарифу.`}
+            {access === "trial"
+              ? `Пробная неделя активна (${TRIAL_DAYS} дней) — лимиты на сканы сняты.`
+              : (reason ?? `${TRIAL_DAYS} дней бесплатно, дальше — по выбранному тарифу.`)}
           </DialogDescription>
         </DialogHeader>
 
@@ -119,7 +130,7 @@ export function ProDialog({
           onClick={() => onSubscribe(plan)}
           className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-primary px-5 py-3.5 text-base font-extrabold text-primary-foreground shadow-lift transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          Начать {TRIAL_DAYS} дней бесплатно
+          {access === "trial" ? "Пробная неделя активна" : `Начать ${TRIAL_DAYS} дней бесплатно`}
         </button>
         <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
           После пробной недели спишется {formatRub(PLAN_PRICE[plan])}

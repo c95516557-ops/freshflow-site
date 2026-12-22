@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Pencil, Sparkles } from "lucide-react";
 
 import { dayStatus, progressPercent, type Macro } from "@/lib/nutrition";
 import { cn } from "@/lib/utils";
@@ -10,17 +10,27 @@ const barColor: Record<Macro["key"], string> = {
   carbs: "bg-warning",
 };
 
-export function MacroWidget({ macros }: { macros: Macro[] }) {
+export function MacroWidget({ macros, onEditGoal }: { macros: Macro[]; onEditGoal: () => void }) {
   return (
     <section
       aria-labelledby="macros-title"
       className="rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-7"
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="macros-title" className="font-display text-base font-semibold sm:text-lg">
           КБЖУ на сегодня
         </h2>
-        <span className="text-xs font-medium text-muted-foreground">считается из чеков</span>
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-medium text-muted-foreground">считается из чеков</span>
+          <button
+            type="button"
+            onClick={onEditGoal}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-accent-foreground transition-colors hover:bg-leaf focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Pencil className="size-3" aria-hidden="true" />
+            Цель
+          </button>
+        </div>
       </div>
 
       <ul className="mt-5 grid gap-4">
@@ -43,7 +53,10 @@ export function MacroWidget({ macros }: { macros: Macro[] }) {
                 className="mt-2 h-3 overflow-hidden rounded-full bg-secondary"
               >
                 <div
-                  className={cn("h-full rounded-full transition-[width] duration-700", barColor[m.key])}
+                  className={cn(
+                    "h-full rounded-full transition-[width] duration-700",
+                    barColor[m.key],
+                  )}
                   style={{ width: `${percent}%` }}
                 />
               </div>

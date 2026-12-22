@@ -2,24 +2,33 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { AiPreview } from "@/components/home/AiPreview";
 import { BottomNav } from "@/components/home/BottomNav";
 import {
   demoReceipt,
+  goalRecipes,
   initialFridge,
-  productVerdicts,
-  recipes,
+  productSamples,
+  rescueRecipe,
   todayMacros,
   type FridgeItem,
-  type Recipe,
 } from "@/components/home/demo-data";
 import { Fridge, type Reaction } from "@/components/home/Fridge";
+import { GoalDialog } from "@/components/home/GoalDialog";
 import { Header } from "@/components/home/Header";
 import { MacroWidget } from "@/components/home/MacroWidget";
 import { ProDialog } from "@/components/home/ProDialog";
 import { RecipeCard } from "@/components/home/RecipeCard";
 import { ScanDialog, type ScanState } from "@/components/home/ScanDialog";
-import { TRIAL_DAYS, canScan, type Access, type PlanId, type ScanKind } from "@/lib/subscription";
 import { Scanner } from "@/components/home/Scanner";
+import {
+  applyMacroGoals,
+  evaluateVerdictForGoal,
+  remaining,
+  type Macro,
+  type MacroGoals,
+} from "@/lib/nutrition";
+import { TRIAL_DAYS, canScan, type Access, type PlanId, type ScanKind } from "@/lib/subscription";
 
 const title = "FreshFlow — сканер чеков и КБЖУ без ручного ввода";
 const description =
@@ -46,15 +55,26 @@ function goTo(id: string) {
 }
 
 function Index() {
+  const [macros, setMacros] = useState<Macro[]>(todayMacros);
   const [fridge, setFridge] = useState<FridgeItem[]>(initialFridge);
   const [reactions, setReactions] = useState<Record<string, Reaction>>({});
-  const [recipeId, setRecipeId] = useState<Recipe["id"]>("goal");
+  const [recipeMode, setRecipeMode] = useState<"goal" | "rescue">("goal");
+  const [recipeIndex, setRecipeIndex] = useState(0);
   const [scan, setScan] = useState<ScanState | null>(null);
   const [scanCount, setScanCount] = useState(0);
+  const [goalOpen, setGoalOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
   const [paywallReason, setPaywallReason] = useState<string | undefined>();
   const [access, setAccess] = useState<Access>("free");
   const [used, setUsed] = useState<Record<ScanKind, number>>({ product: 0, receipt: 0 });
+
+  const proteinMacro = macros.find((m) => m.key === "protein");
+  const proteinGoal = proteinMacro?.goal ?? 140;
+  const proteinLeft = proteinMacro ? remaining(proteinMacro.eaten, proteinMacro.goal) : 0;
+
+  const updateGoals = (patch: Partial<MacroGoals>) => {
+    setMacros((prev) => applyMacroGoals(prev, patch));
+  };
 
   const openPro = (reason?: string) => {
     setPaywallReason(reason);
@@ -89,8 +109,14 @@ function Index() {
     if (!scanning) return;
     const timer = setTimeout(() => {
       if (scanning === "product") {
-        const verdict = productVerdicts[scanCount % productVerdicts.length];
-        if (verdict) setScan({ mode: "product", phase: "result", verdict });
+        const sample = productSamples[scanCount % productSamples.length];
+        if (sample) {
+          setScan({
+            mode: "product",
+            phase: "result",
+            verdict: evaluateVerdictForGoal(sample, macros),
+          });
+        }
         setScanCount(scanCount + 1);
       } else {
         setScan({ mode: "receipt", phase: "result", added: addReceipt() });
@@ -125,8 +151,15 @@ function Index() {
   };
 
   return (
-    <div id="top" className="mx-auto max-w-5xl px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8">
-      <Header onOpenPro={() => openPro()} />
+    <div
+      id="top"
+      className="mx-auto max-w-5xl px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-8"
+    >
+      <Header
+        proteinGoal={proteinGoal}
+        onEditGoal={() => setGoalOpen(true)}
+        onOpenPro={() => openPro()}
+      />
 
       <main className="mt-8 grid grid-cols-1 gap-5 sm:gap-6">
         <div>
@@ -139,7 +172,7 @@ function Index() {
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-2">
-          <MacroWidget macros={todayMacros} />
+          <MacroWidget macros={macros} onEditGoal={() => setGoalOpen(true)} />
           <Scanner
             onScanProduct={() =>
               tryScan("product", () => setScan({ mode: "product", phase: "scanning" }))
@@ -152,13 +185,18 @@ function Index() {
         </div>
 
         <RecipeCard
-          recipe={recipes[recipeId]}
-          onBuy={() =>
-            toast.success("Откроем приложение партнёра", {
+          mode={recipeMode}
+          goalRecipes={goalRecipes}
+          rescueRecipe={rescueRecipe}
+          activeIndex={recipeIndex}
+          macros={macros}
+          onSelectIndex={setRecipeIndex}
+          onBuy={(recipe) =>
+            toast.success(`Откроем приложение партнёра: ${recipe.title}`, {
               description: "Это демо: переход и заказ не выполняются. Наличие проверяет доставка.",
             })
           }
-          onShowGoalRecipe={() => setRecipeId("goal")}
+          onShowGoalRecipe={() => setRecipeMode("goal")}
         />
 
         <Fridge
@@ -166,27 +204,36 @@ function Index() {
           reactions={reactions}
           onReact={react}
           onRescueRecipe={() => {
-            setRecipeId("rescue");
+            setRecipeMode("rescue");
             goTo("recipe");
           }}
         />
+
+        <AiPreview macros={macros} fridge={fridge} recipes={[...goalRecipes, rescueRecipe]} />
       </main>
 
       <footer className="mt-10 text-center text-[11px] leading-relaxed text-muted-foreground">
-        Сервис носит информационный характер и не заменяет консультацию врача. Ссылки на доставку — партнёрские (реклама).
+        Сервис носит информационный характер и не заменяет консультацию врача. Ссылки на доставку —
+        партнёрские (реклама).
       </footer>
 
-      <BottomNav
-        onGo={goTo}
-        onScan={() => goTo("scanner")}
-        onOpenPro={() => openPro()}
+      <BottomNav onGo={goTo} onScan={() => goTo("scanner")} onOpenPro={() => openPro()} />
+
+      <GoalDialog
+        open={goalOpen}
+        onOpenChange={setGoalOpen}
+        macros={macros}
+        onUpdateGoals={updateGoals}
       />
 
-      <ScanDialog state={scan} onClose={() => setScan(null)} />
+      <ScanDialog state={scan} proteinGoal={proteinGoal} onClose={() => setScan(null)} />
       <ProDialog
         open={proOpen}
         onOpenChange={setProOpen}
         reason={paywallReason}
+        access={access}
+        proteinLeft={proteinLeft}
+        proteinGoal={proteinGoal}
         onSubscribe={(plan: PlanId) => {
           setProOpen(false);
           setAccess("trial");

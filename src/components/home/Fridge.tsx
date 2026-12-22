@@ -94,10 +94,11 @@ export function Fridge({ items, reactions, onReact, onRescueRecipe }: Props) {
                 <button
                   type="button"
                   onClick={onRescueRecipe}
+                  aria-label={`Спасти: ${item.name} — рецепт из продуктов, которые скоро испортятся`}
                   className="mt-3 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-primary-soft px-3 py-2.5 text-xs font-bold text-accent-foreground transition-colors hover:bg-leaf focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <ChefHat className="size-4 shrink-0" aria-hidden="true" />
-                  Рецепт из того, что портится
+                  Спасти
                 </button>
               )}
             </li>
